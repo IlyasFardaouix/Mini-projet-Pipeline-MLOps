@@ -1,5 +1,7 @@
 # Rapport du mini-projet : pipeline MLOps explicable pour le risque cardiaque
 
+**Réalisé par : Ilyas Fardaoui et Anas Amchaar.**
+
 ## 1. Objectif et périmètre
 
 Le projet répond à la question de l'énoncé : la dérive de la distribution des explications peut-elle avertir avant que les décisions du modèle ne changent ? Le pipeline rend cette hypothèse **testable** en versionnant l'explainer et en mesurant la dérive SHAP par fenêtre. Le jeu Cleveland ne contient pas de flux temporel prospectif ; il ne permet donc pas de conclure qu'une alerte SHAP précède une dégradation clinique réelle. Il s'agit d'une démonstration de l'instrumentation, pas d'une preuve d'anticipation.

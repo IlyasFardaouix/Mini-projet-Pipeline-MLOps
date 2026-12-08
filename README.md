@@ -1,5 +1,7 @@
 # Prédiction explicable du risque cardiaque - mini-projet MLOps
 
+**Réalisé par : Ilyas Fardaoui et Anas Amchaar.**
+
 Projet du module MLOps et Cloud computing (ENSAM Rabat). Il entraîne un modèle XGBoost sur le jeu **UCI Heart Disease / Cleveland** et accompagne chaque prédiction de ses trois principaux facteurs SHAP. C'est un **prototype pédagogique**, sans validation pour un usage clinique.
 
 ## Démarrer en 3 commandes
