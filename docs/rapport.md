@@ -44,6 +44,29 @@ Le top 3 SHAP global d'entraînement est `ca`, `thal`, `cp`. Le rapport sur le t
 
 Les résultats exacts et le run sont écrits par `train.py` dans `artifacts/global_shap_summary.json` et dans MLflow. Le rapport HTML et le JSON de monitoring se génèrent avec la commande du README. Les tests vérifient les calculs et la reproductibilité de la sauvegarde/du chargement, sans imposer d'AUC cible (ce n'est pas l'objectif de l'énoncé).
 
+### 5.1 Simulation progressive
+
+La commande `uv run python monitoring/shift_experiment.py` réalise le complément expérimental suivant, avec des seuils fixés avant l'exécution :
+
+- Référence : les 76 exemples du test, sans modification. Chaque fenêtre reprend les mêmes exemples afin d'isoler le décalage et d'éviter un changement dû au seul échantillonnage.
+- Perturbation : ajout de `0,2 × étape` à `oldpeak`, de l'étape 0 à l'étape 20 (décalage final +4). Le modèle, l'explainer et les autres variables restent fixes. Ce scénario n'est pas un modèle de l'évolution médicale des patients.
+- Alerte : au moins une distribution SHAP atteint PSI ≥ 0,2 par rapport au test inchangé. Les statistiques KS sont également enregistrées, mais ne déclenchent pas cette alerte.
+- Changement de décision : changement de classe à seuil 0,5 pour un même exemple. Deux événements sont suivis séparément : la première classe modifiée, puis au moins 10 % de classes modifiées.
+- À chaque étape, vérification de l'additivité SHAP ; enregistrement des probabilités moyennes, variations de probabilités, changements de classe et statistiques par variable. Les étiquettes originales ne servent pas à calculer une performance sur les exemples artificiellement modifiés.
+
+Résultats avec les paramètres par défaut et le modèle décrit ci-dessus :
+
+| Événement | Étape | Décalage `oldpeak` | Observation |
+| --- | ---: | ---: | --- |
+| Référence inchangée | 0 | 0 | PSI nul, aucune décision modifiée |
+| Première alerte SHAP | 2 | +0,4 | PSI de `oldpeak` = 0,2884 ; aucune classe modifiée |
+| Premières classes modifiées | 4 | +0,8 | 2 exemples sur 76, soit 2,63 % |
+| Seuil de 10 % de classes modifiées | Non atteint | Jusqu'à +4 | Maximum observé : 2,63 % |
+
+L'alerte précède donc de **deux étapes le premier changement de classe dans ce scénario**. Une probabilité peut cependant changer avant que sa classe ne change. Aucune avance n'est calculable par rapport au seuil de 10 %, puisqu'il n'est pas atteint : le résultat correspondant vaut `null`. Les étapes ne sont pas une durée réelle. Les fenêtres réutilisent les mêmes individus, le décalage est artificiel et les seuils restent illustratifs ; ce résultat ne démontre pas une anticipation clinique, une dégradation de performance ou une causalité.
+
+Le JSON `reports/shift_experiment.json` conserve le run MLflow, l'empreinte du fichier de test, les paramètres, les premières étapes détectées et toutes les statistiques. Le CSV `reports/shift_windows.csv` permet de lire les résultats par étape. Les tests automatisés vérifient la référence sans dérive, les décisions directement contre le modèle rechargé, l'intégrité des données sources, les fichiers produits et l'absence d'avance annoncée lorsqu'un seuil n'est pas atteint. Ils sont inclus dans la CI GitHub.
+
 ## 6. Conformité médicale et risques
 
 **Confidentialité.** Des données de santé individuelles peuvent relever d'un régime de protection renforcé. Au Maroc, la [loi 09-08 publiée par la CNDP](https://www.cndp.ma/wp-content/uploads/2023/11/Loi-09-08-Fr.pdf) couvre les données relatives à la santé et prévoit des obligations de sécurité ; le traitement envisagé doit être examiné avec le responsable de protection des données et la CNDP. Si un déploiement concerne l'UE, le [RGPD, article 9](https://eur-lex.europa.eu/eli/reg/2016/679/oj) et, selon la finalité et le statut du produit, le [règlement européen sur l'IA](https://eur-lex.europa.eu/eli/reg/2024/1689/oj) peuvent aussi être pertinents. La qualification juridique exacte dépend de l'usage et de la juridiction. Ce prototype n'implémente pas les contrôles nécessaires à une mise en production clinique.

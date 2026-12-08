@@ -22,7 +22,7 @@ Ouvrir ensuite **http://127.0.0.1:8000/docs** pour tester `POST /predict`. La pr
 | `train.py` | XGBoost, métriques de test, modèle et explainer TreeSHAP enregistrés dans MLflow, résumé et graphique SHAP globaux |
 | `app.py` | FastAPI : `/predict` renvoie probabilité, classe et trois facteurs SHAP locaux ; `/health` vérifie les artefacts |
 | `tests/test_shap_consistency.py` | Recharge l'explainer MLflow et compare ses SHAP et son classement à ceux sauvegardés à l'entraînement |
-| `.github/workflows/ci.yml` | Exécute le contrôle SHAP, les tests API et le test du monitoring sur push et pull request |
+| `.github/workflows/ci.yml` | Exécute le contrôle SHAP, les tests API, monitoring et simulation sur push et pull request |
 | `monitoring/drift_report.py` | PSI et KS sur chaque distribution SHAP, top 3 global, métriques si étiquettes disponibles, rapport HTML Evidently |
 | Rapport | `docs/rapport.md` explique méthode, limites, confidentialité, réglementation et traçabilité |
 
@@ -47,6 +47,16 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
 Le monitoring écrit `reports/drift_report.json` et `reports/evidently_shap_drift.html`. Pour une nouvelle fenêtre, fournir avec `--current` un CSV d'au moins 20 lignes contenant exactement les 13 colonnes de l'exemple (sans `target`, sauf si `--label-column target` est utilisé). `--fail-on-drift` renvoie le code 2 lorsqu'un PSI atteint 0,2. Les seuils PSI/KS sont illustratifs et demandent une calibration sur des données réelles.
+
+## Simulation de dérive progressive
+
+```bash
+uv run python monitoring/shift_experiment.py
+```
+
+Cet ajout augmente `oldpeak` de 0,2 à chaque étape sur les mêmes 76 exemples de test, pendant 20 étapes. Il compare la première alerte SHAP (PSI ≥ 0,2), le premier changement de classe et le passage à au moins 10 % de classes modifiées. La référence est ici le test inchangé, pour isoler l'effet du décalage. Le modèle reste fixe.
+
+Les fichiers `reports/shift_experiment.json` et `reports/shift_windows.csv` contiennent les paramètres, le run MLflow et les résultats. Une avance positive signifie que l'alerte précède l'événement ; une valeur négative indique un retard, et `null` un événement non observé. Les seuils sont réglables avec `--psi-threshold` et `--flip-threshold`. Ce scénario synthétique ne prouve pas une anticipation clinique ; les résultats et leur interprétation figurent dans [le rapport](docs/rapport.md#51-simulation-progressive).
 
 ## Données, sécurité et limites
 

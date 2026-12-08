@@ -18,5 +18,5 @@ jobs:
         run: uv sync --extra dev --locked
       - name: Contrôle explicite de cohérence et classement SHAP
         run: uv run pytest -q tests/test_shap_consistency.py
-      - name: API et monitoring
-        run: uv run pytest -q tests/test_api.py tests/test_drift_report.py
+      - name: API, monitoring et simulation progressive
+        run: uv run pytest -q tests/test_api.py tests/test_drift_report.py tests/test_shift_experiment.py
